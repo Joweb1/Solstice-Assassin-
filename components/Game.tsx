@@ -450,6 +450,21 @@ Speak exactly 1 energetic/tactical sentence to support the player based on this.
     }
   }, [gameState.status, liveVoiceStatus]);
 
+  // Clean up and disconnect live voice when back in menu, shop, or other non-active states
+  useEffect(() => {
+    if (gameState.status === "menu" || gameState.status === "shop") {
+      if (voiceClientRef.current) {
+        try {
+          voiceClientRef.current.disconnect();
+        } catch (e) {
+          console.warn("Error disconnecting voice client: ", e);
+        }
+        voiceClientRef.current = null;
+      }
+      setLiveVoiceStatus('disconnected');
+    }
+  }, [gameState.status]);
+
   // Focus Mode tactical advisory countdown (30 seconds of live playing)
   useEffect(() => {
     if (gameState.status !== "playing" || focusAdviceShown || introSlideIndex !== null) return;
@@ -1267,6 +1282,16 @@ Speak exactly 1 energetic/tactical sentence to support the player based on this.
 
   const quitGame = () => {
     setIsTutorialMode(false);
+    if (voiceClientRef.current) {
+      try {
+        voiceClientRef.current.disconnect();
+      } catch (e) {
+        console.warn("Error disconnecting voice client: ", e);
+      }
+      voiceClientRef.current = null;
+    }
+    setLiveVoiceStatus('disconnected');
+    setLiveVoiceError(null);
     setGameState((prev) => ({ ...prev, status: "menu" }));
   };
 

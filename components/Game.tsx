@@ -249,6 +249,65 @@ export default function Game() {
     setTutorialPhase(nextPhase);
   };
 
+  // --- FULLSCREEN LOGIC ---
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+    document.addEventListener("mozfullscreenchange", handleFullscreenChange);
+    document.addEventListener("MSFullscreenChange", handleFullscreenChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
+      document.removeEventListener("mozfullscreenchange", handleFullscreenChange);
+      document.removeEventListener("MSFullscreenChange", handleFullscreenChange);
+    };
+  }, []);
+
+  const enterFullscreenMode = () => {
+    try {
+      const docEl = document.documentElement;
+      const requestFullScreen =
+        docEl.requestFullscreen ||
+        (docEl as any).mozRequestFullScreen ||
+        (docEl as any).webkitRequestFullScreen ||
+        (docEl as any).msRequestFullscreen;
+      if (requestFullScreen) {
+        requestFullScreen.call(docEl);
+      }
+    } catch (err) {
+      console.warn("Could not request full screen:", err);
+    }
+  };
+
+  const exitFullscreenMode = () => {
+    try {
+      const doc = document;
+      const cancelFullScreen =
+        doc.exitFullscreen ||
+        (doc as any).mozCancelFullScreen ||
+        (doc as any).webkitExitFullscreen ||
+        (doc as any).msExitFullscreen;
+      if (cancelFullScreen) {
+        cancelFullScreen.call(doc);
+      }
+    } catch (err) {
+      console.warn("Could not exit full screen:", err);
+    }
+  };
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      exitFullscreenMode();
+    } else {
+      enterFullscreenMode();
+    }
+  };
+
   // --- HUD COLLAPSE STATES ---
   const [hudExpandedSolar, setHudExpandedSolar] = useState<boolean>(false);
   const [hudExpandedComms, setHudExpandedComms] = useState<boolean>(true);
@@ -1083,6 +1142,7 @@ Speak exactly 1 energetic/tactical sentence to support the player based on this.
   };
 
   const startGame = () => {
+    enterFullscreenMode();
     setGameState((prev) => ({ ...prev, status: "levels" }));
   };
 
@@ -1255,6 +1315,7 @@ Speak exactly 1 energetic/tactical sentence to support the player based on this.
   };
 
   const startTutorial = () => {
+    enterFullscreenMode();
     setTutorialStep(0);
     setGameState((prev) => ({ ...prev, status: "tutorial" }));
   };
@@ -4226,6 +4287,14 @@ Speak exactly 1 energetic/tactical sentence to support the player based on this.
                       }
                     }
 
+                    // Send decrypted knowledge box hype/praise phrase to Voice AI
+                    if (voiceClientRef.current && liveVoiceStatus === 'connected' && !geminiSpeaking) {
+                      const phrase = hackingTerminal.hypePhrase || "Alan Turing would be proud.";
+                      voiceClientRef.current.sendTextPrompt(
+                        `[KNOWLEDGE BOX DECRYPTED] The player collected a critical memory database. Praise their stealth/speed and speak out loud referencing this uncovered philosophy phrase: "${phrase}". Keep it highly immersive, brief, and under 2 sentences in your voice as ALEX.`
+                      );
+                    }
+
                     setHackingTerminal(null);
                   }}
                   className={`py-1.5 w-full font-mono text-[9.5px] font-black uppercase text-slate-950 rounded tracking-widest transition-all ${hackingTerminal.decrypting ? "bg-zinc-800/40 text-zinc-550 cursor-not-allowed" : "bg-gradient-to-r from-amber-500/80 to-yellow-500/80 hover:brightness-105 hover:shadow-[0_0_8px_rgba(234,179,8,0.2)]"}`}
@@ -4562,6 +4631,15 @@ Speak exactly 1 energetic/tactical sentence to support the player based on this.
             >
               <div className="absolute inset-0 w-0 bg-zinc-700 transition-all duration-[250ms] ease-out group-hover:w-full"></div>
               <span className="relative">HOW TO PLAY</span>
+            </button>
+            <button
+              onClick={toggleFullscreen}
+              className="group pointer-events-auto relative px-8 py-2 bg-transparent overflow-hidden border border-zinc-600/60 text-zinc-400 font-bold text-xs hover:text-white transition-colors duration-300 w-64 mt-1"
+            >
+              <div className="absolute inset-0 w-0 bg-red-600/20 transition-all duration-[250ms] ease-out group-hover:w-full"></div>
+              <span className="relative">
+                {isFullscreen ? "EXIT FULLSCREEN ⛶" : "FULLSCREEN MODE ⛶"}
+              </span>
             </button>
           </div>
         </div>
